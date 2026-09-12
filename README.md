@@ -91,34 +91,9 @@ You can customize your filtering rules dynamically via the **GUI Settings Editor
 
 *Security Note: If standard users are restricted from modifying the application folder via NTFS permissions, the GUI Settings Editor will automatically prompt for the Administrator password via UAC only when attempting to save.*
 
-```json
-{
-  "WHITE_LIST": [
-    "chiebukuro.yahoo.co.jp"
-  ],
-  "TIME_LIMITS": {
-    "youtube.com": {
-      "max_seconds": 1800,
-      "allow_windows": [
-        {"start": "09:00", "end": "12:00"},
-        {"start": "13:00", "end": "20:00"}
-      ]
-    },
-    "tiktok.com": 600
-  },
-  "BLOCK_LIST": [
-    "crazygames.com",
-    "duckduckgo.com"
-  ]
-}
-```
 
-- **`TIME_LIMITS`**: 
-  - **`max_seconds`**: Maximum allowed daily browsing time in seconds (e.g., `1800` = 30 minutes).
-  - **`allow_windows`**: (Optional) Specific time windows during which access is permitted. Access outside these hours is instantly blocked.
-  - *Note: Specifying a simple integer (e.g. `600`) is still supported for backward compatibility.*
-- **`BLOCK_LIST`**: Specify domains or keywords that should be blocked instantly upon access.
-- **`WHITE_LIST`**: Specify trusted domains that bypass time tracking and blocklist checks.
+
+
 
 ---
 
@@ -170,13 +145,15 @@ Because `u_URLblock` operates entirely within its self-contained portable direct
 
 ```text
 u_URLblock/
- ├─ setup.bat          # One-time automated installer script
- ├─ run.vbs            # Daily silent background launcher
- ├─ README.md          # English manual (This document)
- ├─ docs/              # Additional localized manuals (Japanese, Chinese)
- ├─ bin/               # Isolated embeddable Python runtime (Auto-generated)
+ ├─ setup.bat          # First-time automated environment setup script
+ ├─ run.vbs            # Silent background launcher for daily use
+ ├─ README.md          # English Manual (This file)
+ ├─ docs/              # Multi-language manuals
+ │   ├─ README_ja.md   # Japanese Manual
+ │   └─ README_zh.md   # Chinese Manual
+ ├─ bin/               # Automatically generated lightweight Python environment
  ├─ authenticated_users_kakikomi_true/ # Runtime logs, IPC status, & encrypted storage (Auto-generated)
- └─ core/              # Hidden application source code and core logic
+ └─ core/              # System logic directory
      ├─ config.json    # Internally managed configuration data
      ├─ main.pyw       # Application controller & watchdog initiator
      ├─ data_manager.py # Encrypted storage & config management

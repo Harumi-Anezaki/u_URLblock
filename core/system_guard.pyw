@@ -176,8 +176,9 @@ def main() -> None:
     Main system guard loop. Acquires primary guard mutex and continuously enforces process persistence.
     """
     ERROR_ALREADY_EXISTS = 183
+    ctypes.windll.kernel32.SetLastError(0)
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "URLBlocker_Guard_Mutex_08")  # noqa: F841
-    last_err = ctypes.get_last_error()
+    last_err = ctypes.windll.kernel32.GetLastError()
     if last_err == ERROR_ALREADY_EXISTS:
         return
 
@@ -185,7 +186,9 @@ def main() -> None:
         try:
             ensure_processes_running()
         except Exception:
-            pass
+            import traceback
+            with open(os.path.join(WRITABLE_DIR, "guard_fatal.txt"), "a") as f:
+                f.write(traceback.format_exc() + "\n")
         time.sleep(0.2)
 
 

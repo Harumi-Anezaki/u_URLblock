@@ -42,6 +42,7 @@ def main() -> None:
     Main watchdog loop. Acquires process mutex and continuously checks process vitality.
     """
     ERROR_ALREADY_EXISTS = 183
+    ctypes.windll.kernel32.SetLastError(0)
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "URLBlocker_Watcher_Mutex_07")  # noqa: F841
     if ctypes.windll.kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
         return

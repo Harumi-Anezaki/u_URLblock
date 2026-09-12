@@ -75,6 +75,7 @@ def main() -> None:
     Main application controller. Sets up mutexes, DPI awareness, data managers, and GUI event loop.
     """
     ERROR_ALREADY_EXISTS = 183
+    ctypes.windll.kernel32.SetLastError(0)
     mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "URLBlocker_Exe_Mutex_07")  # noqa: F841
     if ctypes.windll.kernel32.GetLastError() == ERROR_ALREADY_EXISTS:
         return

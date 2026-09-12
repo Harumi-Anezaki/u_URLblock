@@ -91,34 +91,7 @@ PC 内に権限が異なる2つのユーザーアカウントを作成・使い�
 
 *※セキュリティについて：本番環境において、NTFS権限で標準ユーザーからの書き込みを禁止している場合、GUIから設定を保存する瞬間にのみOS標準のUAC（管理者パスワード）が要求されます。*
 
-```json
-{
-  "WHITE_LIST": [
-    "chiebukuro.yahoo.co.jp"
-  ],
-  "TIME_LIMITS": {
-    "youtube.com": {
-      "max_seconds": 1800,
-      "allow_windows": [
-        {"start": "09:00", "end": "12:00"},
-        {"start": "13:00", "end": "20:00"}
-      ]
-    },
-    "tiktok.com": 600
-  },
-  "BLOCK_LIST": [
-    "crazygames.com",
-    "duckduckgo.com"
-  ]
-}
-```
 
-- **`TIME_LIMITS`**: 
-  - **`max_seconds`**: 1日の最大許容使用時間を秒単位で指定します。
-  - **`allow_windows`**: （オプション）指定した時間帯（start 〜 end）のみアクセスを許可します。この時間外にアクセスした場合は強制ブロックされます。
-  - *※ 従来通り「秒数（整数）」のみを指定する簡易記法も引き続きサポートされています。*
-- **`BLOCK_LIST`**: アクセスした瞬間に強制遮断するドメインやキーワードを指定します。
-- **`WHITE_LIST`**: 時間制限やブロックの対象外とする許可サイトを指定します。
 
 ---
 
@@ -170,15 +143,15 @@ icacls "C:\path\to\u_URLblock\authenticated_users_kakikomi_true" /grant:r "Authe
 
 ```text
 u_URLblock/
- ├─ setup.bat          # 初回自動環境構築スクリプト
- ├─ run.vbs            # 普段のサイレント起動用ランチャー
- ├─ README.md          # 英語版マニュアル
- ├─ docs/              # 多言語マニュアルフォルダ
- │   ├─ README_ja.md   # 日本語版マニュアル（本書）
- │   └─ README_zh.md   # 中国語版マニュアル
- ├─ bin/               # 自動生成される軽量版 Python 本体 (隔離領域)
+ ├─ setup.bat          # 初回インストール・環境自動構築スクリプト
+ ├─ run.vbs            # 通常の起動スクリプト (バックグラウンド実行)
+ ├─ README.md          # 英語マニュアル (English)
+ ├─ docs/              # 多言語マニュアル格納フォルダ
+ │   ├─ README_ja.md   # 日本語マニュアル
+ │   └─ README_zh.md   # 中国語マニュアル (简体中文)
+ ├─ bin/               # (自動生成) ポータブル版 Python 実行環境本体
  ├─ authenticated_users_kakikomi_true/ # ログ・プロセス間通信用の一時領域 (自動生成)
- └─ core/              # システム内部ロジック及び設定ファイル格納領域
+ └─ core/              # システム内部ロジック格納領域
      ├─ config.json    # システム内部で自動管理される設定ファイル
      ├─ main.pyw       # メインコントローラーアプリ統括・ウォッチドッグ起動スクリプト
      ├─ data_manager.py # 暗号化ログ管理・設定ロードモジュール

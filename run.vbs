@@ -5,13 +5,18 @@ Set objFSO = CreateObject("Scripting.FileSystemObject")
 Set objShell = CreateObject("WScript.Shell")
 Set objWMIService = GetObject("winmgmts:\\.\root\cimv2")
 
-' Terminate existing watchdog processes silently to apply new changes
-Set colProcessList = objWMIService.ExecQuery("Select * from Win32_Process Where Name = 'WinLogonAssist.exe' OR Name = 'AudioDG_helper.exe' OR Name = 'FontHost_worker.exe' OR Name = 'SpoolerSub_helper.exe'")
+' Terminate existing watchdog processes simultaneously using taskkill to prevent them from resurrecting each other
+' This dynamic WQL query also captures stray pythonw.exe instances running the app
+Set colProcessList = objWMIService.ExecQuery("Select ProcessId from Win32_Process Where Name = 'WinLogonAssist.exe' OR Name = 'AudioDG_helper.exe' OR Name = 'FontHost_worker.exe' OR Name = 'SpoolerSub_helper.exe' OR ((Name = 'python.exe' OR Name = 'pythonw.exe') AND CommandLine LIKE '%u_URLblock%')")
+
+strPIDs = ""
 For Each objProcess in colProcessList
-    On Error Resume Next
-    objProcess.Terminate()
-    On Error GoTo 0
+    strPIDs = strPIDs & " /PID " & objProcess.ProcessId
 Next
+
+If strPIDs <> "" Then
+    objShell.Run "taskkill /F" & strPIDs, 0, True
+End If
 
 ' Small delay to allow Mutexes to release cleanly
 WScript.Sleep 1000
@@ -19,7 +24,8 @@ WScript.Sleep 1000
 strCurrentDir = objFSO.GetParentFolderName(WScript.ScriptFullName)
 objShell.CurrentDirectory = strCurrentDir
 
-strExePath = objFSO.BuildPath(strCurrentDir, "bin\WinLogonAssist.exe")
+' Use python.exe because pythonw.exe crashes if run via objShell.Run with no handles. vbHide (0) keeps it perfectly hidden anyway.
+strExePath = objFSO.BuildPath(strCurrentDir, "bin\python.exe")
 strScriptPath = objFSO.BuildPath(strCurrentDir, "core\system_guard.pyw")
 strCacheDir = objFSO.BuildPath(strCurrentDir, "authenticated_users_kakikomi_true\__pycache__")
 

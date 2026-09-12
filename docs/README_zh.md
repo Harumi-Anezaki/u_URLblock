@@ -87,31 +87,7 @@
 
 ## ⚙️ 规则配置 (`config.json`)
 
-通过使用文本编辑器打开根目录下的 **`config.json`**，您可以自由定制监控规则与限制时长：
-
-```json
-{
-  "WHITE_LIST": [
-    "chiebukuro.yahoo.co.jp"
-  ],
-  "TIME_LIMITS": {
-    "instagram.com": 180,
-    "x.com": 180,
-    "youtube.com/shorts": 180,
-    "tiktok.com": 600,
-    "youtube.com": 1800
-  },
-  "BLOCK_LIST": [
-    "crazygames.com",
-    "streamtape.com",
-    "duckduckgo.com"
-  ]
-}
-```
-
-- **`TIME_LIMITS`**: 配置域名及其每日最高允许浏览时间，单位为 **秒**（例如：`1800` 代表 30 分钟）。
-- **`BLOCK_LIST`**: 配置一旦访问即被永久封锁并关闭的网页域名或关键词。
-- **`WHITE_LIST`**: 白名单规则，访问此类域名将不计入时长且不被拦截。
+通过仪表盘上的 **“⚙️ 设置”** 按钮，您可以完全在图形界面中自由定制监控规则与限制时长（设置数据保存在系统内部，无需直接编辑配置文件）：
 
 ---
 
@@ -165,7 +141,6 @@ icacls "C:\path\to\u_URLblock\authenticated_users_kakikomi_true" /grant:r "Authe
 u_URLblock/
  ├─ setup.bat          # 首次运行化自动化环境构建脚本
  ├─ run.vbs            # 日常使用无黑框静默启动器
- ├─ config.json        # 用户可自定义的监控与拦截规则配置文件
  ├─ README.md          # 英文版产品说明书
  ├─ docs/              # 多语言产品手册目录
  │   ├─ README_ja.md   # 日文版产品说明书
@@ -173,6 +148,7 @@ u_URLblock/
  ├─ bin/               # 自动生成的便携式嵌入式 Python 运行时 (隔离区域)
  ├─ authenticated_users_kakikomi_true/ # 运行时状态、IPC通信与加密数据目录 (自动生成)
  └─ core/              # 对终端用户隐藏的底层核心源代码
+     ├─ config.json    # 用户可自定义的监控与拦截规则配置文件
      ├─ main.pyw       # 应用程序控制器与守护进程管理
      ├─ data_manager.py # 加密存储与配置读写模块
      ├─ ui.py          # CustomTkinter DPI 感知 UI 模块

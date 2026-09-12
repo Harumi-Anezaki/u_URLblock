@@ -84,7 +84,7 @@ def save_config(config_dict: Dict[str, Any]) -> None:
         res = ctypes.windll.shell32.ShellExecuteW(None, "runas", "cmd.exe", cmd, None, 0)
         
         if res <= 32:
-            raise Exception("管理者権限での保存がキャンセルされたか、失敗しました。")
+            raise Exception("Admin save was cancelled or failed.")
     except Exception as e:
         raise e
 

@@ -1,5 +1,12 @@
 @echo off
-echo ŠÂ‹«‚ÌƒZƒbƒgƒAƒbƒv‚ğŠJn‚µ‚Ü‚·...
+chcp 932 >nul
+echo ç’°å¢ƒã®ã‚»ãƒƒãƒˆã‚¢ãƒƒãƒ—ã‚’é–‹å§‹ã—ã¾ã™...
+
+if not exist "%~dp0core\config.json" (
+    echo è¨­å®šãƒ•ã‚¡ã‚¤ãƒ«ã‚’ä½œæˆã—ã¦ã„ã¾ã™...
+    echo { "WHITE_LIST": [], "TIME_LIMITS": {}, "BLOCK_LIST": [] } > "%~dp0core\config.json"
+)
+
 powershell -ExecutionPolicy Bypass -File "%~dp0core\build_portable.ps1"
-echo ƒZƒbƒgƒAƒbƒv‚ªŠ®—¹‚µ‚Ü‚µ‚½I
+echo ã‚»ãƒƒãƒˆã‚¢ãƒƒãƒ—ãŒå®Œäº†ã—ã¾ã—ãŸï¼
 pause

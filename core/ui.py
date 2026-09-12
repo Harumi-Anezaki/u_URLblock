@@ -47,96 +47,15 @@ class OverlayApp:
         self.config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config.json")
         self.last_config_mtime = os.path.getmtime(self.config_path) if os.path.exists(self.config_path) else 0
 
-        self.main_scroll: ctk.CTkScrollableFrame = ctk.CTkScrollableFrame(root, fg_color="transparent")
-        self.main_scroll.pack(side='top', fill='both', expand=True, padx=10, pady=5)
-
-        header = ctk.CTkLabel(
-            self.main_scroll,
-            text="⏳ 本日の使用状況",
-            font=ctk.CTkFont(family="Meiryo UI", size=16, weight="bold")
-        )
-        header.pack(anchor='w', pady=(5, 10))
-
-        self.progress_bars: Dict[str, ctk.CTkProgressBar] = {}
-        self.time_labels: Dict[str, ctk.CTkLabel] = {}
-
-        for domain in self.time_limits:
-            self.create_domain_card(self.main_scroll, domain)
-
-        separator = ctk.CTkFrame(self.main_scroll, height=2, fg_color=("gray70", "gray30"))
-        separator.pack(fill='x', pady=15)
-
-        self.is_blocklist_open: bool = False
-        block_toggle_frame = ctk.CTkFrame(self.main_scroll, fg_color="transparent")
-        block_toggle_frame.pack(fill='x', pady=2)
-
-        self.toggle_btn: ctk.CTkButton = ctk.CTkButton(
-            block_toggle_frame,
-            text="▶ 表示",
-            width=50,
-            height=24,
-            fg_color="#333333",
-            hover_color="#555555",
-            font=ctk.CTkFont(size=11),
-            command=self.toggle_block_list
-        )
-        self.toggle_btn.pack(side='left')
-        ctk.CTkLabel(
-            block_toggle_frame,
-            text=f" 完全ブロックリスト ({len(self.block_list)}件)",
-            font=ctk.CTkFont(family="Meiryo UI", size=11, weight="bold")
-        ).pack(side='left', padx=5)
-
-        self.block_list_frame: ctk.CTkScrollableFrame = ctk.CTkScrollableFrame(
-            self.main_scroll, height=100, fg_color=("#e9ecef", "#2b2b2b"), corner_radius=8
-        )
-        for item in self.block_list:
-            ctk.CTkLabel(
-                self.block_list_frame,
-                text=f"• {item}",
-                font=ctk.CTkFont(family="Consolas", size=11)
-            ).pack(anchor='w', padx=5, pady=1)
-
-        self.is_whitelist_open: bool = False
-        wl_toggle_frame = ctk.CTkFrame(self.main_scroll, fg_color="transparent")
-        wl_toggle_frame.pack(fill='x', pady=(10, 2))
-
-        self.wl_toggle_btn: ctk.CTkButton = ctk.CTkButton(
-            wl_toggle_frame,
-            text="▶ 表示",
-            width=50,
-            height=24,
-            fg_color="#333333",
-            hover_color="#555555",
-            font=ctk.CTkFont(size=11),
-            command=self.toggle_white_list
-        )
-        self.wl_toggle_btn.pack(side='left')
-        ctk.CTkLabel(
-            wl_toggle_frame,
-            text=f" 許可リスト ({len(self.white_list)}件)",
-            font=ctk.CTkFont(family="Meiryo UI", size=11, weight="bold")
-        ).pack(side='left', padx=5)
-
-        self.white_list_frame: ctk.CTkScrollableFrame = ctk.CTkScrollableFrame(
-            self.main_scroll, height=100, fg_color=("#e9ecef", "#2b2b2b"), corner_radius=8
-        )
-        for item in self.white_list:
-            ctk.CTkLabel(
-                self.white_list_frame,
-                text=f"✓ {item}",
-                font=ctk.CTkFont(family="Consolas", size=11),
-                text_color="#198754"
-            ).pack(anchor='w', padx=5, pady=1)
-
-        self.status_var: ctk.StringVar = ctk.StringVar(value="システム稼働中...")
+        # Status Bar Area (Bottom)
+        self.status_var: ctk.StringVar = ctk.StringVar(value="System Running...")
         self.status_frame: ctk.CTkFrame = ctk.CTkFrame(root, height=35, fg_color="#1f538d", corner_radius=0)
         self.status_frame.pack(side='bottom', fill='x')
         self.status_frame.pack_propagate(False)
 
         self.settings_btn = ctk.CTkButton(
             self.status_frame,
-            text="⚙️ 設定",
+            text="⚙️ Settings",
             width=50,
             height=24,
             fg_color="transparent",
@@ -154,7 +73,94 @@ class OverlayApp:
         )
         self.status_label.pack(side='left', expand=True, padx=(50, 0))
 
+        # Tab Bar Area (Middle-bottom)
+        self.tab_frame = ctk.CTkFrame(root, fg_color="transparent")
+        self.tab_frame.pack(side='bottom', fill='x', padx=10, pady=(5, 10))
+        
+        self.current_tab = "Time Limits"
+        self.tabs = ["Time Limits", "Block List", "Allow List"]
+        self.tab_button = ctk.CTkSegmentedButton(
+            self.tab_frame,
+            values=self.tabs,
+            command=self.on_tab_changed,
+            font=ctk.CTkFont(family="Meiryo UI", size=11, weight="bold")
+        )
+        self.tab_button.pack(fill='x')
+        self.tab_button.set(self.current_tab)
+
+        # Content Area (Top)
+        self.header_label = ctk.CTkLabel(
+            root,
+            text="⏳ Today's Usage",
+            font=ctk.CTkFont(family="Meiryo UI", size=16, weight="bold")
+        )
+        self.header_label.pack(side='top', anchor='w', padx=15, pady=(10, 0))
+
+        self.content_frame = ctk.CTkFrame(root, fg_color="transparent")
+        self.content_frame.pack(side='top', fill='both', expand=True, padx=10, pady=(5, 0))
+
+        self.time_limit_scroll = ctk.CTkScrollableFrame(self.content_frame, fg_color="transparent")
+        self.block_list_scroll = ctk.CTkScrollableFrame(self.content_frame, fg_color="transparent")
+        self.white_list_scroll = ctk.CTkScrollableFrame(self.content_frame, fg_color="transparent")
+
+        self.progress_bars: Dict[str, ctk.CTkProgressBar] = {}
+        self.time_labels: Dict[str, ctk.CTkLabel] = {}
+        self.block_list_widgets: List[ctk.CTkLabel] = []
+        self.white_list_widgets: List[ctk.CTkLabel] = []
+
+        self.populate_lists()
+        self.on_tab_changed(self.current_tab)
+
         self.update_gui()
+
+    def on_tab_changed(self, tab_name: str) -> None:
+        self.current_tab = tab_name
+        self.time_limit_scroll.pack_forget()
+        self.block_list_scroll.pack_forget()
+        self.white_list_scroll.pack_forget()
+
+        if tab_name == "Time Limits":
+            self.header_label.configure(text="⏳ Today's Usage")
+            self.time_limit_scroll.pack(fill='both', expand=True)
+        elif tab_name == "Block List":
+            self.header_label.configure(text=f"🚫 Block List ({len(self.block_list)})")
+            self.block_list_scroll.pack(fill='both', expand=True)
+        elif tab_name == "Allow List":
+            self.header_label.configure(text=f"✅ Allow List ({len(self.white_list)})")
+            self.white_list_scroll.pack(fill='both', expand=True)
+
+    def populate_lists(self) -> None:
+        for pb in self.progress_bars.values(): pb.master.destroy()
+        self.progress_bars.clear()
+        self.time_labels.clear()
+        for domain in self.time_limits:
+            self.create_domain_card(self.time_limit_scroll, domain)
+
+        for w in self.block_list_widgets: w.destroy()
+        self.block_list_widgets.clear()
+        for item in self.block_list:
+            lbl = ctk.CTkLabel(
+                self.block_list_scroll,
+                text=f"• {item}",
+                font=ctk.CTkFont(family="Consolas", size=13)
+            )
+            lbl.pack(anchor='w', padx=5, pady=3)
+            self.block_list_widgets.append(lbl)
+
+        for w in self.white_list_widgets: w.destroy()
+        self.white_list_widgets.clear()
+        for item in self.white_list:
+            lbl = ctk.CTkLabel(
+                self.white_list_scroll,
+                text=f"✓ {item}",
+                font=ctk.CTkFont(family="Consolas", size=13),
+                text_color="#198754"
+            )
+            lbl.pack(anchor='w', padx=5, pady=3)
+            self.white_list_widgets.append(lbl)
+
+        # Update header if currently on that tab
+        self.on_tab_changed(self.current_tab)
 
     def open_settings_editor(self):
         try:
@@ -219,7 +225,7 @@ class OverlayApp:
         
         info_texts = []
         if max_sec > 0:
-            info_texts.append(f"{max_sec//60}分")
+            info_texts.append(f"{max_sec//60}m")
         if allow_windows:
             win_str = ",".join([f"{w.get('start', '')}~{w.get('end', '')}" for w in allow_windows])
             if win_str:
@@ -242,25 +248,7 @@ class OverlayApp:
         pb.set(0)
         self.progress_bars[domain] = pb
 
-    def toggle_block_list(self) -> None:
-        """Toggles visibility of the complete block list panel."""
-        if self.is_blocklist_open:
-            self.block_list_frame.pack_forget()
-            self.toggle_btn.configure(text="▶ 表示")
-        else:
-            self.block_list_frame.pack(fill='x', pady=10, padx=5)
-            self.toggle_btn.configure(text="▼ 隠す")
-        self.is_blocklist_open = not self.is_blocklist_open
 
-    def toggle_white_list(self) -> None:
-        """Toggles visibility of the whitelist panel."""
-        if self.is_whitelist_open:
-            self.white_list_frame.pack_forget()
-            self.wl_toggle_btn.configure(text="▶ 表示")
-        else:
-            self.white_list_frame.pack(fill='x', pady=10, padx=5)
-            self.wl_toggle_btn.configure(text="▼ 隠す")
-        self.is_whitelist_open = not self.is_whitelist_open
 
     def disable_event(self) -> None:
         """Disables window closing via the close button to ensure persistent monitoring."""
@@ -279,11 +267,7 @@ class OverlayApp:
                 self.block_list = self.config.get("BLOCK_LIST", [])
                 self.white_list = self.config.get("WHITE_LIST", [])
                 
-                for pb in self.progress_bars.values(): pb.master.destroy()
-                self.progress_bars.clear()
-                self.time_labels.clear()
-                for domain in self.time_limits:
-                    self.create_domain_card(self.main_scroll, domain)
+                self.populate_lists()
 
         today_str = datetime.date.today().isoformat()
         if self.manager.data["date"] != today_str:
