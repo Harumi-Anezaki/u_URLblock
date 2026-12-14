@@ -1,65 +1,78 @@
+"""
+monitor.pyw
+
+Multi-browser real-time URL inspection, rule evaluation, usage tracking, and tab-blocking engine
+(disguised as SpoolerSub_helper.exe).
+"""
+
 import time
 import os
 import ctypes
 import sys
 sys.dont_write_bytecode = True
-import threading
-from urllib.parse import urlparse
-import re
+from typing import Any, Dict, List, Tuple
 
-def is_domain_match(rule: str, url: str) -> bool:
-    if not url or not rule:
-        return False
-    # Use regex to ensure the rule is matched as a full word/domain boundary
-    # This prevents "x.com" from matching inside "netflix.com"
-    pattern = r'(?:^|[^a-zA-Z0-9_-])' + re.escape(rule) + r'(?:$|[^a-zA-Z0-9_-])'
-    return re.search(pattern, url, re.IGNORECASE) is not None
-
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR: str = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
-
 if sys.stdout is None:
     class DummyStream:
-        def write(self, text): pass
-        def flush(self): pass
+        def write(self, text: str) -> None: pass
+        def flush(self) -> None: pass
     sys.stdout = DummyStream()
     sys.stderr = DummyStream()
 
-# from win_utils import is_window_cloaked
 import uiautomation as auto
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT_DIR = os.path.dirname(BASE_DIR)
-WRITABLE_DIR = os.path.join(ROOT_DIR, "authenticated_users_kakikomi_true")
+ROOT_DIR: str = os.path.dirname(BASE_DIR)
+WRITABLE_DIR: str = os.path.join(ROOT_DIR, "authenticated_users_kakikomi_true")
 os.makedirs(WRITABLE_DIR, exist_ok=True)
 
 # ログファイルによる権限エラーを防ぐため、書き込み可能なフォルダにログを配置する
 auto.Logger.SetLogFile(os.path.join(WRITABLE_DIR, "@AutomationLog.txt"))
-CONFIG_FILE = "config.json"
-STATUS_FILE = "status.txt"
+CONFIG_FILE: str = "config.json"
+STATUS_FILE: str = "status.txt"
 
 from data_manager import UsageManager, load_config
+from url_extractor import is_domain_match, extract_url
 
 
 class URLMonitor:
-    def __init__(self, manager, config):
-        self.manager = manager
-        self.config = config
-        self.white_list = config.get("WHITE_LIST", [])
-        self.time_limits = config.get("TIME_LIMITS", {})
-        self.block_list = config.get("BLOCK_LIST", [])
-        self.url_cache = {}
-        
-        self.config_path = os.path.join(BASE_DIR, CONFIG_FILE)
-        self.last_config_mtime = os.path.getmtime(self.config_path) if os.path.exists(self.config_path) else 0
+    """
+    Continuously inspects visible browser windows, evaluates Allow/Block/Time-Limit rules,
+    updates usage tracking and status IPC, and closes restricted tabs or windows.
+    """
 
-    def _perform_block(self, hwnd):
+    def __init__(self, manager: UsageManager, config: Dict[str, Any]) -> None:
+        """
+        Initializes the URLMonitor with usage manager and rule configuration.
+
+        Args:
+            manager (UsageManager): Encrypted daily usage tracking manager.
+            config (Dict[str, Any]): Initial rule configuration dictionary.
+        """
+        self.manager: UsageManager = manager
+        self.config: Dict[str, Any] = config
+        self.white_list: List[str] = config.get("WHITE_LIST", [])
+        self.time_limits: Dict[str, Any] = config.get("TIME_LIMITS", {})
+        self.block_list: List[str] = config.get("BLOCK_LIST", [])
+        self.url_cache: Dict[Tuple[int, str], Any] = {}
+
+        self.config_path: str = os.path.join(BASE_DIR, CONFIG_FILE)
+        self.last_config_mtime: float = os.path.getmtime(self.config_path) if os.path.exists(self.config_path) else 0
+
+    def _perform_block(self, hwnd: int) -> None:
+        """
+        Closes the active tab (Ctrl+W) if the target browser is foregrounded,
+        or sends WM_CLOSE to close the background browser window.
+
+        Args:
+            hwnd (int): Target browser window handle.
+        """
         try:
             fg_hwnd = ctypes.windll.user32.GetForegroundWindow()
             if fg_hwnd == hwnd:
-                import uiautomation as auto
                 auto.SetGlobalSearchTimeout(1.0)
                 try:
                     win_ctrl = auto.ControlFromHandle(hwnd)
@@ -72,158 +85,11 @@ class URLMonitor:
         except BaseException:
             pass
 
-    def _extract_url_from_title(self, title):
-        if not title:
-            return None
-        title = title.lower()
-        if "youtube" in title:
-            if "shorts" in title:
-                return "youtube.com/shorts"
-            return "youtube.com"
-        if " / x" in title or " - x" in title or "x" == title.strip():
-            return "x.com"
-        if "tiktok" in title:
-            return "tiktok.com"
-        if "instagram" in title:
-            return "instagram.com"
-        if "pornhub" in title:
-            return "pornhub.com"
-        if "xvideos" in title:
-            return "xvideos.com"
-        if "missav" in title:
-            return "missav.ai"
-        if "duckduckgo" in title:
-            return "duckduckgo.com"
-        if "yahoo!知恵袋" in title or "yahoo! chiebukuro" in title:
-            return "chiebukuro.yahoo.co.jp"
-        if "yahoo" in title:
-            return "yahoo.co.jp"
-
-        # 動的マッチング：設定されたブロックリスト・制限リストから推測する
-        all_domains = list(self.block_list) + list(self.time_limits.keys())
-        title_no_spaces = title.replace(' ', '')
-        
-        # 一般的すぎるため、タイトル単体での推測に使ってはいけない単語リスト（ストップワード）
-        STOP_WORDS = {'app', 'web', 'mail', 'search', 'video', 'net', 'com', 'site', 'link', 'blog', 'news', 'info', 'shop', 'store', 'online', 'free', 'tv', 'live', 'cam', 'chat'}
-        
-        # 一般的なサフィックス（トップレベルドメインなど）のリスト
-        KNOWN_SUFFIXES = {'co', 'ne', 'ac', 'or', 'go', 'com', 'org', 'net', 'jp', 'uk', 'au', 'tw', 'cz', 'io', 'ai', 'tv', 'link', 'app', 'xyz', 'cc', 'to', 'is', 'me', 'ws', 'cr'}
-
-        for domain in all_domains:
-            if 'notion' in domain.lower():
-                continue
-            
-            has_path = '/' in domain
-            clean_domain = domain.split('/')[0]
-            parts = clean_domain.split('.')
-            
-            # 1. ドメイン解析・キーワード抽出ロジックの高度化
-            main_part = ""
-            if len(parts) >= 2:
-                # 後ろから見ていき、サフィックスではない最初の部分を採用する
-                for i in range(len(parts) - 1, -1, -1):
-                    if parts[i] not in KNOWN_SUFFIXES:
-                        main_part = parts[i]
-                        break
-                # 全てサフィックスだった場合（例: app.link）は先頭を採用
-                if not main_part:
-                    main_part = parts[0]
-            else:
-                main_part = parts[0]
-                
-            # googleなどの汎用ドメインで、サブドメインが指定されている場合はサブドメインをマッチング対象にする
-            if main_part in ['google', 'yahoo', 'amazon', 'bing', 'naver', 'yandex', 'baidu'] and len(parts) > 1 and parts[0] != main_part:
-                main_part = parts[0]
-                
-            # 2. タイトルマッチング条件の厳格化
-            if len(main_part) < 4 or main_part in STOP_WORDS:
-                # ドメインからサフィックスを除いた構成要素がタイトルに含まれているかチェック
-                required_parts = [p for p in parts if p not in KNOWN_SUFFIXES]
-                if not required_parts:
-                    required_parts = parts
-                
-                # 全ての必須キーワードがタイトルに含まれていれば推測成功とする
-                # 誤検知を防ぐため、1パーツあたりの最低文字数は3文字(len>2)とする
-                if all(len(p) > 2 and p in title_no_spaces for p in required_parts):
-                    if has_path:
-                        return clean_domain
-                    else:
-                        return domain
-            else:
-                # 十分な長さがあり、ストップワードでもない場合は単体マッチング
-                if main_part in title_no_spaces:
-                    if has_path:
-                        return clean_domain
-                    else:
-                        return domain
-                
-        return None
-
-    def _extract_url(self, hwnd, title):
-        import uiautomation as auto
-        auto.SetGlobalSearchTimeout(0.2)
-        try:
-            try:
-                window = auto.ControlFromHandle(hwnd)
-            except BaseException:
-                window = auto.WindowControl(searchDepth=1, Handle=hwnd)
-
-            if 'firefox' in title.lower() or 'mozilla' in title.lower():
-                urlbar = window.ComboBoxControl(AutomationId="urlbar-input", searchDepth=10)
-                if urlbar.Exists(0, 0):
-                    try:
-                        val = urlbar.GetValuePattern().Value
-                        if val:
-                            return val
-                    except BaseException:
-                        pass
-
-                doc = window.DocumentControl(searchDepth=10)
-                if doc.Exists(0, 0):
-                    try:
-                        val = doc.GetValuePattern().Value
-                        if val and ('http://' in val or 'https://' in val or 'about:' in val):
-                            return val
-                    except BaseException:
-                        pass
-            else:
-                edit = auto.EditControl(searchFromControl=window, AccessKey="Ctrl+L")
-                if edit.Exists(0, 0):
-                    try:
-                        val = edit.GetValuePattern().Value
-                        if val:
-                            return val
-                    except BaseException:
-                        pass
-
-                edit = window.Control(
-                    ControlType=auto.ControlType.EditControl,
-                    Name="アドレスと検索バー",
-                    searchDepth=6)
-                if not edit.Exists(0, 0):
-                    edit = window.Control(
-                        ControlType=auto.ControlType.EditControl,
-                        Name="Address and search bar",
-                        searchDepth=6)
-                if not edit.Exists(0, 0):
-                    edit = window.EditControl()
-
-                if edit.Exists(0, 0):
-                    try:
-                        val = edit.GetValuePattern().Value
-                        if val:
-                            return val
-                    except BaseException:
-                        pass
-        except BaseException:
-            pass
-
-        return self._extract_url_from_title(title)
-
-    def _is_limited(self, url):
-        return next((d for d in self.time_limits if is_domain_match(d, url)), None)
-
-    def start(self):
+    def start(self) -> None:
+        """
+        Runs the 1-second polling loop for browser window enumeration, rule evaluation,
+        time accumulation, and IPC status updates.
+        """
         last_check_time = time.time()
         while True:
             try:
@@ -241,6 +107,7 @@ class URLMonitor:
                 last_check_time = now
 
                 hwnds = []
+
                 def get_hwnd(hwnd, lParam):
                     length = ctypes.windll.user32.GetWindowTextLengthW(hwnd)
                     buff = ctypes.create_unicode_buffer(length + 1)
@@ -268,7 +135,7 @@ class URLMonitor:
                     if cache_key in self.url_cache:
                         current_url = self.url_cache[cache_key]
                     else:
-                        current_url = self._extract_url(hwnd, title)
+                        current_url = extract_url(hwnd, title, self.block_list, self.time_limits)
                     new_url_cache[cache_key] = current_url
 
                     if not current_url:
@@ -354,13 +221,13 @@ class URLMonitor:
                 # ステータスをファイルに書き出してGUI側に伝える
                 with open(os.path.join(WRITABLE_DIR, STATUS_FILE), "w", encoding='utf-8') as f:
                     f.write(status_text)
-                    
+
                 loop_time = time.time() - now
                 if loop_time > 1.0:
                     with open(os.path.join(WRITABLE_DIR, "monitor_slow.txt"), "a") as f:
                         f.write(f"SLOW LOOP: {loop_time:.2f}s\n")
 
-            except Exception as e:
+            except Exception:
                 import traceback
                 with open(os.path.join(WRITABLE_DIR, "loop_error.txt"), "a", encoding="utf-8") as err_f:
                     err_f.write(traceback.format_exc() + "\n")
@@ -370,7 +237,10 @@ class URLMonitor:
                 time.sleep(sleep_time)
 
 
-def main():
+def main() -> None:
+    """
+    Monitor process entry point. Acquires monitor mutex and starts the URLMonitor loop.
+    """
     ERROR_ALREADY_EXISTS = 183
     ctypes.windll.kernel32.SetLastError(0)
     mutex = ctypes.windll.kernel32.CreateMutexW(

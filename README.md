@@ -1,165 +1,182 @@
-[English](README.md) | [日本語](docs/README_ja.md) | [简体中文](docs/README_zh.md)
+[English](README.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md)
 
 # u_URLblock - Commercial Portable Edition
 
-**u_URLblock** is a high-security, lightweight parental control and self-discipline web monitoring application for Windows. It provides real-time URL inspection, daily usage time tracking, and instant tab blocking across **Google Chrome**, **Microsoft Edge**, and **Mozilla Firefox**.
+**u_URLblock** is a high-security, lightweight parental control and self-discipline web monitoring application for Windows. Supporting **Google Chrome**, **Microsoft Edge**, and **Mozilla Firefox**, it provides real-time URL inspection, usage time tracking, and instant tab blocking.
 
-Designed for commercial deployment, `u_URLblock` runs inside a self-contained, isolated embedded Python runtime. It requires no administrative privileges, modifies no Windows registry settings, and leaves zero footprint on your system global environment variables.
+Because `u_URLblock` runs entirely inside a self-contained, isolated embedded Python runtime (Embeddable Package), daily operation requires no administrative UAC prompts, modifies no Windows registry keys, and leaves zero footprint on global system environment variables (`PATH`).
 
 ---
 
 ## 🌟 Key Features
 
 1. **Multi-Browser Real-Time Inspection**:
-   - Accurately inspects active URLs across **Chrome**, **Edge**, and **Firefox** in real-time (sub-50ms response time) using Windows UI Automation.
-2. **Dual-Layer Protection**:
-   - **Daily Time Limits**: Automatically tracks cumulative usage per domain (e.g., YouTube, Instagram, TikTok). When the time limit expires, active browser tabs are immediately closed.
-   - **Absolute Blocklist**: Instantaneously closes tabs attempting to access restricted web domains or keywords.
+   - Combines Windows UI Automation with intelligent window-title fallback analysis to accurately detect active tab URLs across **Chrome**, **Edge**, and **Firefox** in real time.
+2. **Multi-Layer Access Control**:
+   - **Allow List Priority Pass**: Exempts designated study or work domains and URL paths with highest priority.
+   - **Absolute Blocklist**: Instantaneously closes tabs attempting to access restricted domains or keywords.
+   - **Daily Time Limits & Allowed Time Windows**: Tracks cumulative daily browsing time per domain (e.g., YouTube, Instagram, TikTok) and enforces optional allowed time windows (e.g., `12:00 ~ 13:00`, including overnight spans), immediately closing tabs once the daily limit expires or outside permitted hours.
 3. **Smart Silent Launcher**:
-   - Launches via a native VBScript wrapper (`run.vbs`), completely eliminating command prompt console flashes.
+   - Launches and cleanly restarts via a native VBScript wrapper (`run.vbs`), completely eliminating command prompt console flashes.
 4. **Self-Healing Multi-Process Architecture**:
-   - Employs disguised background watchdog workers (`WinLogonAssist`, `AudioDG_helper`, `FontHost_worker`, `SpoolerSub_helper`) with mutex locks and automatic process resurrection to prevent accidental termination.
+   - Employs four disguised background watchdog workers (`WinLogonAssist`, `AudioDG_helper`, `FontHost_worker`, `SpoolerSub_helper`) coordinated by named mutexes to resurrect terminated processes within approximately one second.
 5. **Modern High-DPI Dashboard & Full GUI Settings Editor**:
-   - Features a sleek, dark-themed floating widget built with CustomTkinter, fully DPI-aware for crisp rendering on high-resolution displays. Includes a **Full GUI Settings Editor** that intelligently requests UAC elevation (Administrator password) only when saving changes to a write-protected `config.json`.
+   - Features a dark-themed CustomTkinter floating dashboard (`Time Keeper`) and a full GUI `Settings Editor`. Fully High-DPI aware, it hot-reloads saved rules without restarting and requests UAC elevation (Administrator password) only at the exact moment of saving to a write-protected folder.
 6. **Encrypted Anti-Tamper Tracking**:
-   - Usage data is compressed (zlib), cyclic XOR encrypted, base64 encoded, and verified via dual SHA-256 and MD5 cryptographic signatures.
+   - Daily usage data (`usage_log.json`) is zlib-compressed, cyclic-XOR encrypted, Base64 encoded, and verified via dual SHA-256 and MD5 signatures—automatically triggering an all-day timeout penalty if manual tampering or deletion is detected.
 
 ---
 
-## 🚀 Quick Start Guide
+## 💻 Requirements
+
+- **Operating System**: Windows 10 / Windows 11 (64-bit)
+- **Supported Browsers**: Google Chrome, Microsoft Edge, Mozilla Firefox
+- **Network**: Internet connection required only once during initial `setup.bat` execution (to fetch the official Embeddable Python package and dependencies; operates 100% offline thereafter)
+
+---
+
+## 🚀 Installation & Usage
 
 ### 1. Initial Setup (Run Once)
-Before running the application for the first time, initialize the portable environment:
-1. Double-click **`setup.bat`** in the root directory.
-2. The installer will automatically download the Windows Embeddable Python package, configure site libraries, extract required GUI dependencies, and install all packages into an isolated `bin/` directory.
+Before running the application for the first time, initialize the self-contained portable environment:
+1. Double-click **`setup.bat`** in the project root directory.
+2. The script automatically downloads the Windows Embeddable Python runtime, extracts Tkinter GUI components, installs required packages, and generates the protected worker executables inside `bin/`.
 
 ### 2. Daily Launching
-To start the application for daily use:
-1. Double-click **`run.vbs`** in the root directory.
-2. The application will start silently in the background without opening any command prompt windows. The floating **Time Keeper** dashboard will appear on your screen.
+To start the application for daily monitoring:
+1. Double-click **`run.vbs`** in the project root directory.
+2. Monitoring starts silently in the background with no console window, and the floating **`Time Keeper`** dashboard appears on screen.
 
 ---
 
-## 🛡️ Dual-Account Isolation & Psychological Friction Architecture
+## 🛡️ Dual-Account Isolation, Psychological Friction & Task Scheduler Guide
 
-`u_URLblock` is engineered not merely as a software blocklist, but as a physical and psychological intervention system. By combining **Windows Account Privilege Isolation** with **Psychological Friction (Cognitive Effort)**, it effectively cures digital addiction and impulsive browsing (SNS, Shorts, YouTube binges).
+`u_URLblock` is engineered not merely as a software blocklist, but as a physical and psychological intervention system. By combining **Windows Account Privilege Isolation** with **Psychological Friction (Cognitive Effort)**, it breaks impulsive browsing loops on social media and video platforms.
 
 ### 1. Recommended Two-Account (Profile) Deployment
-To prevent an end-user (or yourself during a moment of weakness) from bypassing the daily time limits, set up two isolated Windows user profiles on the PC:
+Set up two separate Windows user accounts with distinct privileges on your PC so the end-user (or yourself in a moment of weakness) cannot trivially bypass restrictions:
 
 1. **Administrators Account**:
-   - Set the password for this account to an **extremely long, complex 100-character random password**. Seal or hide this password somewhere difficult to access (e.g., written on paper in a locked safe, held by a trusted friend or family member, or inside a complex password manager).
-   - Use this account exclusively for initial installation, configuration rule editing via the GUI, and Windows Task Scheduler registration.
+   - Set this account's password to an **extremely long, complex 100-character random password** and seal it somewhere difficult to access (e.g., written on paper in a locked safe, held by a trusted family member, or stored away).
+   - Use this account exclusively for initial setup, UAC approval when editing rules, and Windows Task Scheduler registration.
 2. **Standard User Account**:
-   - The end-user must log into Windows using this restricted **Standard User** profile for all daily work, studying, and browsing.
-   - Without administrative privileges, standard users cannot terminate protected system-guard processes via Task Manager or alter automated scheduled tasks.
+   - Use this restricted **Standard User** profile for all daily work, studying, and web browsing.
+   - Standard users lack permission to disable Administrator-created scheduled tasks or terminate elevated system-guard processes.
 
-### 2. The Power of the "100-Character Password" Psychological Barrier
-If an end-user exhausts their daily time limit (e.g., 5 minutes of YouTube) and feels an impulsive dopamine urge to keep watching, they are forced to confront an overwhelming psychological barrier. To bypass the restriction, they must endure the following tedious process:
+### 2. Why the "100-Character Password" Psychological Barrier Works
+When a daily time limit expires (e.g., 5 minutes of YouTube) and an impulsive dopamine urge strikes, bypassing the restriction requires enduring an exhausting sequence of steps:
 
-1. Log out or switch user accounts from their daily Standard User profile.
-2. Manually type the grueling 100-character Administrator password character-by-character into the Windows login screen without making a typo.
-3. Open Task Manager with elevated privileges and forcefully destroy or kill the running `u_URLblock` watchdog processes and scheduled tasks.
-4. Switch back to the Standard User profile and re-launch the browser.
+1. Log out or switch user accounts away from the daily Standard User profile.
+2. Manually type the grueling 100-character Administrator password character-by-character on the Windows login screen without a single typo.
+3. Launch an elevated Task Manager to forcefully kill the `u_URLblock` watchdog worker processes and disable scheduled tasks.
+4. Switch back to the Standard User profile and reopen the browser.
 
-This **high-friction mechanism** makes the effort required to cheat the system so exhausting and annoying that it breaks the impulsive dopamine loop, ensuring long-term self-discipline.
+Imposing **extreme procedural friction** gives the rational brain time to override impulsive dopamine urges, turning self-discipline into an effortless default.
 
 ### 3. Administrator Task Scheduler Registration (Automated Persistence)
-To guarantee that the monitoring engine launches automatically whenever the Standard User logs in—and cannot be stopped or disabled by the user—an Administrator must register `run.vbs` as an elevated job in the **Windows Task Scheduler**:
+To ensure monitoring starts automatically at login and cannot be stopped by a Standard User, register `run.vbs` in **Windows Task Scheduler** from the **Administrators** account:
 
 1. **Open Task Scheduler**:
-   - Log into the Administrators account and press `Win + R`, type `taskschd.msc`, and press Enter.
+   - Log into the Administrators account, press `Win + R`, type `taskschd.msc`, and press Enter.
 2. **Create Task**:
-   - Click **Create Task...** in the right-hand Actions panel.
-   - **Name**: `u_URLblock_SystemGuard` (or any custom name).
+   - Click **Create Task...** in the right-hand Actions panel and name it `u_URLblock_SystemGuard` (or any custom name).
 3. **Configure Triggers**:
-   - Go to the **Triggers** tab, click **New...**, and set the trigger to **At log on** (or **At startup**).
+   - Open the **Triggers** tab, click **New...**, and choose **At log on** (or **At startup**).
 4. **Configure Actions**:
-   - Go to the **Actions** tab, click **New...**, and select **Start a program**.
+   - Open the **Actions** tab, select **Start a program**, and configure:
    - **Program/script**: `wscript.exe`
-   - **Add arguments (optional)**: `//NoLogo "C:\Path\to\u_URLblock\run.vbs"` *(Replace with your absolute path to run.vbs)*.
-   - **Start in (optional)**: `C:\Path\to\u_URLblock\` *(Must be the absolute path to the project root directory)*.
-5. **Elevate Privileges (Critical)**:
-   - On the **General** tab, check the box labeled **Run with highest privileges**.
-   - This ensures the background watchdog processes run silently with full administrative elevation even when the active session belongs to a Standard User, rendering termination attempts impossible.
+   - **Add arguments (optional)**: `//NoLogo "C:\path\to\u_URLblock\run.vbs"` *(replace with the actual absolute path to `run.vbs`)*
+   - **Start in (optional)**: `C:\path\to\u_URLblock\` *(must be the absolute path to the project root folder)*
+5. **Enable Highest Privileges (Critical)**:
+   - On the **General** tab, check **Run with highest privileges** so watchdog processes run with administrative protection even inside a Standard User session.
 
 ---
 
 ## ⚙️ Configuration Rules
 
-You can customize your filtering rules dynamically via the **GUI Settings Editor** (accessed from the dashboard's "⚙️ Settings" button). *Note: The configuration data is stored internally, so there is no need to edit configuration files manually.*
+Click the **"⚙️ Settings" button** in the bottom-right corner of the dashboard to manage all rules via the GUI `Settings Editor`—no manual JSON editing required. Saved changes hot-reload immediately without restarting the app.
 
-*Security Note: If standard users are restricted from modifying the application folder via NTFS permissions, the GUI Settings Editor will automatically prompt for the Administrator password via UAC only when attempting to save.*
+- **Time Limits**: Configure a daily usage limit (`min` / `sec`) per domain, and optionally click **`+ Add Allowed Window`** to restrict access to specific time ranges (`HH:MM ~ HH:MM`, supporting multiple windows and overnight spans such as `22:00 ~ 05:00`). Access outside permitted windows is blocked immediately even if daily time remains.
+- **Block List**: Register domains or keywords to block instantaneously at all times.
+- **Allow List**: Register specific domains or URL paths that should always be permitted with top priority, even when matching a broader restricted domain.
 
-
-
-
+*Security Note: When NTFS permissions restrict standard users from writing to the application directory, clicking `Save & Exit` automatically invokes a standard Windows UAC prompt for the Administrator password only at save time.*
 
 ---
 
-## 🔒 Runtime State & Security (`authenticated_users_kakikomi_true`)
+## 🔒 Runtime State & NTFS Security Permissions (`authenticated_users_kakikomi_true`)
 
-During execution, `u_URLblock` automatically generates a runtime directory named **`authenticated_users_kakikomi_true/`** in the project root. This directory plays a vital architectural and security role:
+During execution, `u_URLblock` automatically creates a runtime directory named **`authenticated_users_kakikomi_true/`** in the project root. This folder serves three essential architectural roles:
 
-1. **Non-Admin (Unprivileged) Write Access**:
-   - In Windows environments (including multi-user or restricted corporate/school PCs), standard users ("Authenticated Users") require explicit write permissions ("kakikomi true" / 書き込み可能) to record usage logs and IPC status files without triggering User Account Control (UAC) administrative prompts.
+1. **Isolated Non-Admin Write Access**:
+   - Separates runtime state from core code so standard Windows users (`Authenticated Users`) can record live status and usage logs without UAC prompts during normal browsing.
 2. **Encrypted & Anti-Tamper Storage**:
-   - This directory stores live tracking data (`usage_log.json`), real-time monitoring status (`status.txt`), and bytecode cache (`__pycache__`).
-   - Even though standard users have write access to the folder, the usage logs inside are compressed (zlib), cyclic XOR encrypted, base64 encoded, and protected by dual SHA-256/MD5 cryptographic checksums. Any manual tampering immediately invalidates the log and triggers a penalty timeout state.
+   - Houses `status.txt` and `usage_log.json`. Even with write permissions on this directory, usage records are protected by zlib compression, cyclic XOR, Base64, and dual SHA-256/MD5 checksums; manual edits or deletion immediately trigger an all-day timeout penalty.
 3. **Automated Folder Locking & Hiding**:
-   - The application automatically generates a hidden lock file (`system.lock`) and applies Windows attributes to secure runtime communication between background watchdog processes.
+   - `FolderLocker` maintains a hidden lock file (`system.lock`) to coordinate safe multi-process operation.
 
 ### 🔐 Administrator Guide: Setting NTFS Security Permissions
-To complete the dual-account fortress architecture, an Administrator must configure Windows NTFS security permissions so that **standard users cannot modify or delete application files, but are explicitly permitted to write to `authenticated_users_kakikomi_true`**.
+To complete the dual-account fortress, configure NTFS permissions as an Administrator so **standard users cannot modify or delete application files, while retaining write access solely to `authenticated_users_kakikomi_true`**:
 
 #### Method A: Using Command Line / `icacls` (Recommended)
-Open an elevated Command Prompt or PowerShell as Administrator and execute the following commands *(replace paths with your actual installation directory)*:
+Open an elevated PowerShell or Command Prompt as Administrator and run *(replace paths with your installation directory)*:
 
 ```powershell
-# 1. Restrict standard users (Authenticated Users) to Read & Execute (RX) across the entire app (prevents deletion/tampering)
+# 1. Restrict standard users (Authenticated Users) to Read & Execute (RX) across the entire application
 icacls "C:\path\to\u_URLblock" /grant:r "Authenticated Users":(RX) /t
 
-# 2. Grant explicit Modify (M) / Write (W) permissions ONLY to the runtime log directory
+# 2. Grant Modify (M) permission ONLY on the runtime log directory
 icacls "C:\path\to\u_URLblock\authenticated_users_kakikomi_true" /grant:r "Authenticated Users":(M)
 ```
 
 #### Method B: Using Windows Explorer GUI
-1. Right-click the root `u_URLblock` folder in Windows Explorer ➔ **Properties** ➔ **Security** tab. Set permissions for `Users` or `Authenticated Users` to **Read & execute, List folder contents, Read** only *(uncheck Write and Modify)*.
-2. Next, right-click the **`authenticated_users_kakikomi_true`** subdirectory ➔ **Properties** ➔ **Security** tab ➔ Click **Edit...**.
-3. Select **`Authenticated Users`** (or `Users`), check the **Allow** box for **Modify** and **Write**, and click Apply ➔ OK.
+1. Right-click the root `u_URLblock` folder in Explorer ➔ **Properties** ➔ **Security** tab, and limit `Users` (or `Authenticated Users`) to **Read & execute, List folder contents, Read** only *(uncheck Modify and Write)*.
+2. Right-click the **`authenticated_users_kakikomi_true`** subfolder ➔ **Properties** ➔ **Security** tab ➔ **Edit...**.
+3. Select **`Authenticated Users`** (or `Users`), check **Allow** for **Modify** and **Write**, and click Apply ➔ OK.
 
-This establishes an unbreakable security fortress: standard users are physically blocked by Windows NTFS from deleting or tampering with the monitoring engine, while remaining fully capable of logging daily browsing hours in the designated runtime folder.
-
----
-
-## 🗑️ Uninstallation
-
-Because `u_URLblock` operates entirely within its self-contained portable directory, uninstallation is clean and simple:
-1. Terminate running background processes via Task Manager or reboot your system.
-2. Delete the `u_URLblock` project folder.
-3. Your PC remains 100% clean—no registry entries, services, or environment variables are left behind.
+This prevents standard users from deleting or altering monitoring scripts while preserving seamless daily time tracking.
 
 ---
 
-## 📁 Commercial Directory Structure
+## ⚠️ Notes & Uninstallation
+
+### Notes / Limitations
+- **Foreground vs. Background Blocking Behavior**: When a restricted site is in the active foreground window, `u_URLblock` sends `Ctrl+W` to close only that tab; when detected in a background window, it posts `WM_CLOSE` to close that browser window.
+- **Tamper Penalty Behavior**: Manually editing or deleting `authenticated_users_kakikomi_true/usage_log.json` is treated as tampering and immediately marks all time-limited domains as `Time Up` for the rest of the day.
+- **Zero System Pollution**: No Windows registry entries, system services, or global environment variables are modified.
+
+### Uninstallation
+1. Remove the scheduled task (if registered in Task Scheduler as Administrator) and terminate running background workers or reboot your PC.
+2. Delete the `u_URLblock` folder.
+3. Your PC remains completely clean with zero registry or system folder residue.
+
+---
+
+## 📁 Directory Structure
 
 ```text
 u_URLblock/
- ├─ setup.bat          # First-time automated environment setup script
- ├─ run.vbs            # Silent background launcher for daily use
- ├─ README.md          # English Manual (This file)
- ├─ docs/              # Multi-language manuals
- │   ├─ README_ja.md   # Japanese Manual
- │   └─ README_zh.md   # Chinese Manual
- ├─ bin/               # Automatically generated lightweight Python environment
- ├─ authenticated_users_kakikomi_true/ # Runtime logs, IPC status, & encrypted storage (Auto-generated)
- └─ core/              # System logic directory
-     ├─ config.json    # Internally managed configuration data
-     ├─ main.pyw       # Application controller & watchdog initiator
-     ├─ data_manager.py # Encrypted storage & config management
-     ├─ ui.py          # CustomTkinter DPI-aware overlay GUI
-     ├─ monitor.pyw    # Multi-browser real-time URL inspection engine
-     ├─ watcher.pyw    # Background process resurrection monitor
-     ├─ system_guard.pyw # WMI/Mutex system guard
-     └─ win_utils.py   # Windows API helper utilities
+ ├─ setup.bat              # First-time automated portable environment setup script
+ ├─ run.vbs                # Silent background launcher for daily use
+ ├─ AGENTS.md              # Project map & coding conventions for maintainers/agents
+ ├─ README.md              # English Manual (This file)
+ ├─ README.ja.md           # Japanese Manual (日本語)
+ ├─ README.zh-CN.md        # Simplified Chinese Manual (简体中文)
+ ├─ docs/                  # Architecture, specification, and verification documents
+ │   ├─ SPEC.md            # Fact-based functional specification
+ │   ├─ DECISIONS.md       # Architectural decisions, Non-Goals & tech debt backlog
+ │   └─ VERIFY.md          # Verification & smoke test procedures
+ ├─ bin/                   # (Auto-generated) Isolated Embeddable Python runtime
+ ├─ authenticated_users_kakikomi_true/ # (Auto-generated) Runtime logs, IPC & encrypted usage state
+ └─ core/                  # Core application modules
+     ├─ config.json        # (Auto-generated) GUI-managed filtering configuration
+     ├─ main.pyw           # Main controller & dashboard launcher
+     ├─ monitor.pyw        # Multi-browser real-time URL monitoring engine
+     ├─ url_extractor.py   # URL extraction, title inference & domain matching
+     ├─ watcher.pyw        # Background process resurrection worker
+     ├─ system_guard.pyw   # Master system guard (Mutex)
+     ├─ settings_editor.pyw # Full GUI settings editor with UAC save support
+     ├─ ui.py              # CustomTkinter High-DPI floating dashboard UI
+     ├─ data_manager.py    # Encrypted usage storage & configuration I/O
+     └─ win_utils.py       # Windows API helper utilities
 ```

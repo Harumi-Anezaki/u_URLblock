@@ -1,7 +1,7 @@
 """
 win_utils.py
 
-Windows API utility functions for window inspection (cloaking checks), process enumeration (Toolhelp32),
+Windows API utility functions for process enumeration (Toolhelp32),
 mutex locking verification, and rate-limited background helper process invocation.
 """
 
@@ -9,10 +9,9 @@ import os
 import ctypes
 from ctypes import wintypes
 import subprocess
-from typing import Set, Dict, List, Tuple, Any
+from typing import Set, Dict, List, Tuple
 
 TH32CS_SNAPPROCESS: int = 2
-DWMWA_CLOAKED: int = 14
 
 
 class PROCESSENTRY32(ctypes.Structure):
@@ -29,31 +28,6 @@ class PROCESSENTRY32(ctypes.Structure):
         ("dwFlags", wintypes.DWORD),
         ("szExeFile", ctypes.c_char * 260)
     ]
-
-
-def is_window_cloaked(hwnd: int) -> bool:
-    """
-    Checks if a top-level Windows window is cloaked (e.g. background UWP application or virtual desktop).
-
-    Args:
-        hwnd (int): The window handle (HWND).
-
-    Returns:
-        bool: True if the window is cloaked/hidden by DWM, False otherwise.
-    """
-    cloaked = wintypes.DWORD()
-    try:
-        res = ctypes.windll.dwmapi.DwmGetWindowAttribute(
-            hwnd,
-            DWMWA_CLOAKED,
-            ctypes.byref(cloaked),
-            ctypes.sizeof(cloaked)
-        )
-        if res == 0:
-            return bool(cloaked.value)
-    except Exception:
-        pass
-    return False
 
 
 def get_running_exes() -> Set[str]:
@@ -167,5 +141,5 @@ def ensure_processes_running(base_dir: str, my_filename: str, targets: List[Tupl
                     subprocess.Popen([exe_name], creationflags=0x08000000, cwd=base_dir, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 else:
                     subprocess.Popen([exe_name, script_path], creationflags=0x08000000, cwd=base_dir, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception as e:
-        print(f"Error in ensure_processes_running: {e}")
+    except Exception:
+        pass

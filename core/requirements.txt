@@ -1,6 +1,5 @@
-﻿uiautomation
+uiautomation
 customtkinter
 filelock
-pyvda
 comtypes
 

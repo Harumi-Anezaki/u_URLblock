@@ -16,12 +16,19 @@ usage_log.json.lock
 guard_log.txt
 guard_fatal.txt
 monitor_slow.txt
+@AutomationLog.txt
+error_log.txt
+loop_error.txt
+*.log
 
 # IDE
 .vscode/
 .idea/
 *.swp
 
-# Local Configuration
+# Local Configuration & Secrets
 config.json
 core/config.json
+.env
+.env.*
+!.env.example

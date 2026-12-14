@@ -27,7 +27,6 @@ objShell.CurrentDirectory = strCurrentDir
 ' Use python.exe because pythonw.exe crashes if run via objShell.Run with no handles. vbHide (0) keeps it perfectly hidden anyway.
 strExePath = objFSO.BuildPath(strCurrentDir, "bin\python.exe")
 strScriptPath = objFSO.BuildPath(strCurrentDir, "core\system_guard.pyw")
-strCacheDir = objFSO.BuildPath(strCurrentDir, "authenticated_users_kakikomi_true\__pycache__")
 
 If Not objFSO.FileExists(strExePath) Then
     MsgBox "The portable Python environment is not set up yet." & vbCrLf & vbCrLf & _

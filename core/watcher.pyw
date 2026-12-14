@@ -24,7 +24,6 @@ if sys.stdout is None:
 
 from win_utils import ensure_processes_running
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR: str = os.path.dirname(BASE_DIR)
 MY_FILENAME: str = os.path.basename(__file__)
 

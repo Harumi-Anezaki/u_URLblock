@@ -7,13 +7,11 @@ Displays real-time usage progress bars, countdowns, and security status.
 
 import os
 import sys
-import json
 import datetime
 import customtkinter as ctk
 import ctypes
-from ctypes import wintypes
-from typing import Dict, Any, List, Optional
-from data_manager import UsageManager, WRITABLE_DIR, save_config, load_config
+from typing import Dict, Any, List
+from data_manager import UsageManager, WRITABLE_DIR, load_config
 
 
 class OverlayApp:
