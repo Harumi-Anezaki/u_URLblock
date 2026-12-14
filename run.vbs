@@ -36,5 +36,5 @@ If Not objFSO.FileExists(strExePath) Then
     WScript.Quit 1
 End If
 
-objShell.Environment("PROCESS").Item("PYTHONPYCACHEPREFIX") = strCacheDir
+objShell.Environment("PROCESS").Item("PYTHONDONTWRITEBYTECODE") = "1"
 objShell.Run """" & strExePath & """ """ & strScriptPath & """", 0, False

@@ -2,6 +2,7 @@ import time
 import os
 import ctypes
 import sys
+sys.dont_write_bytecode = True
 import threading
 from urllib.parse import urlparse
 import re
